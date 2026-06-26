@@ -92,6 +92,26 @@ def _request(url, *, method="GET", headers=None, form=None):
 # ---------------------------------------------------------------------------
 
 
+def _load_dotenv():
+    """Populate missing env vars from ~/.hermes/.env so the script also works
+    when run standalone (hermes loads it automatically; plain `python` does not)."""
+    path = os.path.join(os.path.expanduser("~"), ".hermes", ".env")
+    if not os.path.exists(path):
+        return
+    try:
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, _, val = line.partition("=")
+                key, val = key.strip(), val.strip().strip('"').strip("'")
+                if key and key not in os.environ:
+                    os.environ[key] = val
+    except OSError:
+        pass
+
+
 def get_access_token():
     cid = os.environ.get("TOSS_APP_KEY")
     secret = os.environ.get("TOSS_APP_SECRET")
@@ -244,6 +264,7 @@ def main():
         print(render(mock_overview()))
         return
 
+    _load_dotenv()
     try:
         token = get_access_token()
         account_seq = get_account_seq(token)
